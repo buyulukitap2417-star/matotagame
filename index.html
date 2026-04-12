@@ -10,21 +10,49 @@
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&display=swap');
         body { font-family: 'Quicksand', sans-serif; background: #eef2ff; }
-        .game-card:hover { transform: translateY(-5px); transition: all 0.3s ease; }
-        .loader { border: 4px solid #f3f3f3; border-top: 4px solid #10b981; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; }
+        
+        .category-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .category-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        .game-card:hover {
+            transform: translateY(-5px);
+            transition: all 0.3s ease;
+        }
+        
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #10b981;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Kategori Renk Paleti */
+        .cat-color-0 { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .cat-color-1 { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .cat-color-2 { background: linear-gradient(135deg, #5ee7df 0%, #b490ca 100%); }
+        .cat-color-3 { background: linear-gradient(135deg, #f6d365 0%, #fda085 100%); }
+        .cat-color-4 { background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%); }
     </style>
 </head>
 <body class="min-h-screen">
 
+    <!-- Navigasyon -->
     <nav class="bg-emerald-600 text-white p-4 shadow-lg sticky top-0 z-50">
         <div class="container mx-auto flex justify-between items-center">
-            <h1 class="text-2xl font-bold flex items-center">
+            <button onclick="goHome()" class="text-2xl font-bold flex items-center hover:opacity-80 transition">
                 <i class="fas fa-gamepad mr-3"></i> MATOTA
-            </h1>
+            </button>
             <div id="user-nav" class="hidden flex items-center gap-4">
-                <span id="welcome-msg" class="text-sm font-medium"></span>
-                <button onclick="signOut()" class="bg-emerald-700 hover:bg-emerald-800 px-4 py-2 rounded-xl text-xs transition">Çıkış</button>
+                <span id="welcome-msg" class="text-sm font-medium hidden md:inline"></span>
+                <button onclick="signOut()" class="bg-emerald-700 hover:bg-emerald-800 px-4 py-2 rounded-xl text-xs font-bold transition">Çıkış</button>
             </div>
         </div>
     </nav>
@@ -32,38 +60,66 @@
     <main class="container mx-auto p-4 md:p-10">
         <!-- Giriş Kutusu -->
         <div id="auth-box" class="max-w-md mx-auto mt-20 p-8 bg-white rounded-3xl shadow-2xl">
-            <h2 class="text-2xl font-bold text-center text-emerald-900 mb-6">Öğrenci Girişi</h2>
-            <p class="text-center text-sm text-gray-500 mb-6">Lütfen öğretmeninin verdiği bilgilerle giriş yap.</p>
+            <h2 class="text-2xl font-bold text-center text-emerald-900 mb-6 text-3xl">Öğrenci Girişi</h2>
             <form id="student-login" class="space-y-4">
-                <input type="email" id="s-email" placeholder="E-posta" class="w-full p-4 border rounded-2xl outline-none focus:ring-2 focus:ring-emerald-500" required>
-                <input type="password" id="s-password" placeholder="Şifre" class="w-full p-4 border rounded-2xl outline-none focus:ring-2 focus:ring-emerald-500" required>
-                <button type="submit" class="w-full bg-emerald-500 text-white py-4 rounded-2xl font-bold hover:bg-emerald-600 transition shadow-lg">Giriş Yap</button>
+                <div class="relative">
+                    <i class="fas fa-envelope absolute left-4 top-4 text-gray-400"></i>
+                    <input type="email" id="s-email" placeholder="E-posta" class="w-full p-4 pl-12 border rounded-2xl outline-none focus:ring-2 focus:ring-emerald-500" required>
+                </div>
+                <div class="relative">
+                    <i class="fas fa-lock absolute left-4 top-4 text-gray-400"></i>
+                    <input type="password" id="s-password" placeholder="Şifre" class="w-full p-4 pl-12 border rounded-2xl outline-none focus:ring-2 focus:ring-emerald-500" required>
+                </div>
+                <button type="submit" class="w-full bg-emerald-500 text-white py-4 rounded-2xl font-bold text-xl hover:bg-emerald-600 transition shadow-lg flex items-center justify-center gap-2">
+                    <i class="fas fa-rocket"></i> Maceraya Başla!
+                </button>
             </form>
         </div>
 
-        <!-- Oyun Kütüphanesi -->
-        <div id="library" class="hidden space-y-8">
-            <div class="bg-white p-8 rounded-3xl shadow-sm border-l-8 border-emerald-500 flex justify-between items-center">
-                <div>
-                    <h2 class="text-3xl font-black text-slate-800">Oyunların Burada!</h2>
-                    <p class="text-slate-500">Öğretmeninin senin için hazırladığı modülleri keşfet.</p>
-                </div>
-                <div class="text-emerald-500 text-5xl opacity-20"><i class="fas fa-shapes"></i></div>
+        <!-- Kategori Seçim Ekranı -->
+        <div id="category-selection" class="hidden space-y-10 animate-fade-in">
+            <div class="text-center space-y-4">
+                <h2 class="text-4xl font-black text-slate-800">Neye Çalışmak İstersin?</h2>
+                <p class="text-slate-500 text-lg">Bir kategori seç ve oynamaya başla!</p>
             </div>
 
-            <div id="games-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8"></div>
+            <div id="categories-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Kategoriler buraya gelecek -->
+            </div>
         </div>
 
-        <!-- Oyun Ekranı -->
+        <!-- Oyun Listesi Ekranı -->
+        <div id="library" class="hidden space-y-8">
+            <div class="flex items-center gap-4">
+                <button onclick="goHome()" class="bg-white p-3 rounded-2xl shadow-md text-emerald-600 hover:bg-emerald-50 transition">
+                    <i class="fas fa-arrow-left text-xl"></i>
+                </button>
+                <div>
+                    <h2 id="current-category-title" class="text-3xl font-black text-slate-800">Kategori Adı</h2>
+                    <p class="text-slate-500">Oynamak istediğin oyunu seç.</p>
+                </div>
+            </div>
+
+            <div id="games-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                <!-- Oyunlar buraya gelecek -->
+            </div>
+        </div>
+
+        <!-- Oyun Oynama Ekranı -->
         <div id="player-view" class="hidden fixed inset-0 bg-slate-900 z-[100] flex flex-col">
             <div class="p-4 flex justify-between items-center bg-white shadow-md">
-                <h3 id="active-title" class="font-bold text-xl text-emerald-900"></h3>
-                <button onclick="closeGame()" class="bg-red-500 text-white px-6 py-2 rounded-full font-bold hover:bg-red-600 transition flex items-center gap-2">
-                    <i class="fas fa-times"></i> Oyunu Kapat
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center">
+                        <i class="fas fa-puzzle-piece"></i>
+                    </div>
+                    <h3 id="active-title" class="font-bold text-xl text-emerald-900"></h3>
+                </div>
+                <button onclick="closeGame()" class="bg-red-500 text-white px-6 py-2 rounded-full font-bold hover:bg-red-600 transition flex items-center gap-2 shadow-lg">
+                    <i class="fas fa-times"></i> Kapat
                 </button>
             </div>
-            <div id="game-viewport" class="flex-grow bg-slate-100 flex items-center justify-center">
-                <iframe id="game-frame" class="w-full h-full border-none bg-white"></iframe>
+            <div id="game-viewport" class="flex-grow bg-slate-200 flex items-center justify-center p-0 md:p-4">
+                <iframe id="game-frame" class="w-full h-full border-none bg-white rounded-none md:rounded-3xl shadow-2xl"></iframe>
             </div>
         </div>
     </main>
@@ -73,14 +129,15 @@
         const supabaseKey = 'sb_publishable_JixS3C4jQ2Znrgcr3-IZPg_1MfpvdXW';
         const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
         const appId = 'matota_project_v1';
+        
         let currentStudent = null;
+        let globalData = null;
 
-        // Otomatik oturum kontrolü (Tarayıcıda saklanan öğrenci bilgisi)
         window.onload = () => {
             const savedUser = sessionStorage.getItem('matota_student');
             if (savedUser) {
                 currentStudent = JSON.parse(savedUser);
-                showLibrary();
+                initApp();
             }
         };
 
@@ -89,7 +146,6 @@
             const email = document.getElementById('s-email').value;
             const password = document.getElementById('s-password').value;
 
-            // Öğretmen panelinden eklenen öğrenci listesini çek
             const { data, error } = await supabaseClient.from('artifacts').select('data').eq('id', appId).single();
             
             if (error || !data) {
@@ -98,53 +154,112 @@
             }
 
             const studentList = data.data.students || [];
-            
-            // Listede eşleşme ara
             const found = studentList.find(s => s.email === email && s.password === password);
 
             if (found) {
                 currentStudent = found;
                 sessionStorage.setItem('matota_student', JSON.stringify(found));
-                showLibrary();
+                initApp();
             } else {
                 alert("Hatalı e-posta veya şifre. Lütfen öğretmenine danış.");
             }
         };
 
-        function showLibrary() {
+        async function initApp() {
             document.getElementById('auth-box').classList.add('hidden');
-            document.getElementById('library').classList.remove('hidden');
             document.getElementById('user-nav').classList.remove('hidden');
             document.getElementById('welcome-msg').innerText = "Hoş geldin, " + currentStudent.email.split('@')[0];
-            loadGames();
+            
+            await fetchData();
+            showCategories();
         }
 
-        async function loadGames() {
-            const container = document.getElementById('games-container');
-            container.innerHTML = '<div class="col-span-full flex justify-center py-20"><div class="loader"></div></div>';
-
+        async function fetchData() {
             const { data } = await supabaseClient.from('artifacts').select('data').eq('id', appId).single();
-            const games = data?.data?.games || [];
+            globalData = data?.data || { games: [], categories: [] };
+        }
 
+        function showCategories() {
+            document.getElementById('library').classList.add('hidden');
+            document.getElementById('category-selection').classList.remove('hidden');
+            
+            const container = document.getElementById('categories-container');
             container.innerHTML = '';
-            if(games.length === 0) {
-                container.innerHTML = '<div class="col-span-full text-center py-20 text-indigo-400 font-bold">Henüz eklenmiş bir oyun yok.</div>';
-                return;
-            }
 
-            games.forEach(game => {
-                const card = document.createElement('div');
-                card.className = "bg-white p-8 rounded-3xl shadow-xl game-card cursor-pointer flex flex-col items-center text-center border-b-8 border-emerald-400";
-                card.onclick = () => openGame(game);
+            // Dinamik olarak kategorileri oluştur
+            const categories = globalData.categories && globalData.categories.length > 0 
+                ? globalData.categories 
+                : [...new Set(globalData.games.map(g => g.category || 'Genel'))];
+
+            categories.forEach((cat, index) => {
+                const colorIdx = index % 5;
+                const gameCount = globalData.games.filter(g => (g.category || 'Genel') === cat).length;
+
+                const card = document.createElement('button');
+                card.className = `category-card p-10 rounded-3xl text-white text-left relative overflow-hidden shadow-xl cat-color-${colorIdx}`;
+                card.onclick = () => showGames(cat);
                 card.innerHTML = `
-                    <div class="w-16 h-16 bg-emerald-50 text-emerald-500 rounded-2xl flex items-center justify-center mb-6 text-2xl">
-                        <i class="fas fa-play-circle"></i>
+                    <div class="relative z-10">
+                        <i class="fas fa-folder-open text-4xl mb-4 opacity-80"></i>
+                        <h3 class="text-3xl font-extrabold mb-2">${cat}</h3>
+                        <p class="font-medium opacity-90">${gameCount} Oyun Mevcut</p>
                     </div>
-                    <h4 class="text-xl font-bold text-slate-800 mb-2">${game.title}</h4>
-                    <span class="text-emerald-500 text-sm font-bold">BAŞLAT</span>
+                    <i class="fas fa-chevron-right absolute right-8 top-1/2 -translate-y-1/2 text-4xl opacity-20"></i>
                 `;
                 container.appendChild(card);
             });
+            
+            // "Tüm Oyunlar" Butonu (Opsiyonel)
+            const allGamesCard = document.createElement('button');
+            allGamesCard.className = "category-card p-10 rounded-3xl bg-white border-4 border-dashed border-emerald-200 text-emerald-600 text-left relative shadow-sm";
+            allGamesCard.onclick = () => showGames('all');
+            allGamesCard.innerHTML = `
+                <i class="fas fa-border-all text-4xl mb-4"></i>
+                <h3 class="text-3xl font-extrabold mb-2">Tüm Oyunlar</h3>
+                <p class="font-medium text-emerald-400">Hepsini Keşfet</p>
+            `;
+            container.appendChild(allGamesCard);
+        }
+
+        function showGames(category) {
+            document.getElementById('category-selection').classList.add('hidden');
+            document.getElementById('library').classList.remove('hidden');
+            
+            document.getElementById('current-category-title').innerText = category === 'all' ? "Tüm Oyunlar" : category;
+            
+            const container = document.getElementById('games-container');
+            container.innerHTML = '';
+
+            const filteredGames = category === 'all' 
+                ? globalData.games 
+                : globalData.games.filter(g => (g.category || 'Genel') === category);
+
+            if(filteredGames.length === 0) {
+                container.innerHTML = '<div class="col-span-full text-center py-20 text-slate-400 italic">Bu kategoride henüz oyun yok.</div>';
+                return;
+            }
+
+            filteredGames.forEach(game => {
+                const card = document.createElement('div');
+                card.className = "bg-white p-8 rounded-3xl shadow-xl game-card cursor-pointer flex flex-col items-center text-center border-b-8 border-indigo-400";
+                card.onclick = () => openGame(game);
+                card.innerHTML = `
+                    <div class="w-16 h-16 bg-indigo-50 text-indigo-500 rounded-2xl flex items-center justify-center mb-6 text-2xl">
+                        <i class="fas fa-play-circle"></i>
+                    </div>
+                    <h4 class="text-xl font-bold text-slate-800 mb-2">${game.title}</h4>
+                    <span class="text-indigo-500 text-sm font-bold uppercase tracking-widest">Başlat</span>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function goHome() {
+            if(!currentStudent) return;
+            document.getElementById('library').classList.add('hidden');
+            document.getElementById('player-view').classList.add('hidden');
+            document.getElementById('category-selection').classList.remove('hidden');
+            showCategories();
         }
 
         function openGame(game) {
