@@ -132,6 +132,7 @@
         
         let currentStudent = null;
         let globalData = null;
+        let categoryPath = []; // Kategori navigasyon yolunu tutar
 
         window.onload = () => {
             const savedUser = sessionStorage.getItem('matota_student');
@@ -171,12 +172,14 @@
             document.getElementById('welcome-msg').innerText = "Hoş geldin, " + currentStudent.email.split('@')[0];
             
             await fetchData();
-            showCategories();
+            goHome(); // Uygulamayı ana kategori ekranıyla başlat
         }
 
         async function fetchData() {
             const { data } = await supabaseClient.from('artifacts').select('data').eq('id', appId).single();
             globalData = data?.data || { games: [], categories: [] };
+            // Kategorileri hiyerarşik olarak sırala
+            if (globalData.categories) globalData.categories.sort();
         }
 
         function showCategories() {
@@ -185,6 +188,9 @@
             
             const container = document.getElementById('categories-container');
             container.innerHTML = '';
+            const titleElement = document.getElementById('category-selection').querySelector('h2');
+            const subtitleElement = document.getElementById('category-selection').querySelector('p');
+            const currentParent = categoryPath.length > 0 ? categoryPath.join(' > ') : null;
 
             let allCategories = globalData.categories ? [...globalData.categories] : [];
             const studentHasSpecificCategories = currentStudent.allowedCategories && currentStudent.allowedCategories.length > 0;
@@ -193,75 +199,68 @@
                 ? allCategories.filter(cat => currentStudent.allowedCategories.includes(cat))
                 : allCategories;
 
-            const categoryTree = {};
-            categoriesToShow.forEach(cat => {
-                const parts = cat.split('>').map(p => p.trim());
-                if (parts.length > 1) {
-                    if (!categoryTree[parts[0]]) categoryTree[parts[0]] = [];
-                    categoryTree[parts[0]].push(parts[1]);
-                } else {
-                    if (!categoryTree[parts[0]]) categoryTree[parts[0]] = [];
-                }
+            // Geri butonu ekle (eğer alt kategoride isek)
+            if (currentParent) {
+                titleElement.innerText = currentParent;
+                subtitleElement.innerText = "Bir alt kategori seç.";
+                const backButton = document.createElement('button');
+                backButton.className = "col-span-full sm:col-span-2 lg:col-span-3 text-left text-slate-600 font-bold flex items-center gap-2 mb-[-1rem] hover:text-indigo-600 transition";
+                backButton.innerHTML = `<i class="fas fa-arrow-left"></i> Geri Dön`;
+                backButton.onclick = () => {
+                    categoryPath.pop();
+                    showCategories();
+                };
+                container.appendChild(backButton);
+            } else {
+                titleElement.innerText = "Neye Çalışmak İstersin?";
+                subtitleElement.innerText = "Bir kategori seç ve oynamaya başla!";
+            }
+
+            const itemsAtCurrentLevel = categoriesToShow.filter(cat => {
+                const parent = cat.substring(0, cat.lastIndexOf(' > '));
+                return (currentParent === null && !cat.includes(' > ')) || (parent === currentParent);
             });
+
+            const subCategoryMap = new Map(categoriesToShow.map(cat => [cat, categoriesToShow.some(c => c.startsWith(cat + ' > '))]));
 
             let colorIndex = 0;
-            Object.keys(categoryTree).sort().forEach(mainCat => {
-                const subCategories = categoryTree[mainCat];
-                const hasSubCategories = subCategories.length > 0;
-
-                const categoryWrapper = document.createElement('div');
-                // Her ana kategori ve onun alt kategorileri için bir sarmalayıcı
-                categoryWrapper.className = "col-span-1 sm:col-span-2 lg:col-span-3 space-y-4";
-
-                const mainCard = createCategoryCard(mainCat, colorIndex++, false, hasSubCategories);
-                categoryWrapper.appendChild(mainCard);
-
-                if (hasSubCategories) {
-                    const subCatContainer = document.createElement('div');
-                    // Alt kategoriler başlangıçta gizli olacak
-                    subCatContainer.className = "hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pl-8 border-l-4 border-slate-200";
-                    subCatContainer.id = `subcat-${mainCat.replace(/\s+/g, '-')}`;
-
-                    subCategories.sort().forEach(subCat => {
-                        const fullCatName = `${mainCat} > ${subCat}`;
-                        const subCard = createCategoryCard(fullCatName, colorIndex++, true);
-                        subCatContainer.appendChild(subCard);
-                    });
-                    categoryWrapper.appendChild(subCatContainer);
-                }
-                
-                container.appendChild(categoryWrapper);
+            itemsAtCurrentLevel.forEach(cat => {
+                const hasSub = subCategoryMap.get(cat) || false;
+                const isSub = cat.includes(' > ');
+                const card = createCategoryCard(cat, colorIndex++, isSub, hasSub);
+                container.appendChild(card);
             });
 
-            function createCategoryCard(catName, colorIdx, isSub = false, hasSub = false) {
+            function createCategoryCard(catName, colorIdx, isSub, hasSub) {
                 const displayName = catName.includes('>') ? catName.split('>')[1].trim() : catName;
                 const gameCount = globalData.games.filter(g => (g.category || 'Genel') === catName).length;
                 const card = document.createElement('button');
-                const cardClasses = isSub 
+                const cardClasses = isSub
                     ? `category-card p-6 rounded-2xl text-white text-left relative overflow-hidden shadow-lg cat-color-${colorIdx % 5}`
                     : `category-card p-10 rounded-3xl text-white text-left relative overflow-hidden shadow-xl cat-color-${colorIdx % 5}`;
                 card.className = cardClasses;
                 
                 if (hasSub) {
-                    card.onclick = () => toggleSubCategories(catName);
+                    card.onclick = () => {
+                        categoryPath.push(catName);
+                        showCategories();
+                    };
                 } else {
                     card.onclick = () => showGames(catName);
                 }
 
+                // Eğer alt kategorisi varsa klasör ikonu, yoksa oyun ikonu göster
+                const iconClass = hasSub ? 'fa-folder-open' : 'fa-puzzle-piece';
+
                 card.innerHTML = `
                     <div class="relative z-10">
-                        <i class="fas fa-folder-open text-4xl mb-4 opacity-80"></i>
+                        <i class="fas ${iconClass} text-4xl mb-4 opacity-80"></i>
                         <h3 class="${isSub ? 'text-xl' : 'text-3xl'} font-extrabold mb-2">${displayName}</h3>
-                        <p class="font-medium opacity-90">${gameCount} Oyun Mevcut</p>
+                        ${!hasSub ? `<p class="font-medium opacity-90">${gameCount} Oyun Mevcut</p>` : '<p class="font-medium opacity-90">Alt Kategoriler</p>'}
                     </div>
                     <i class="fas fa-chevron-right absolute right-6 top-1/2 -translate-y-1/2 text-3xl opacity-20"></i>
                 `;
                 return card;
-            }
-
-            function toggleSubCategories(catName) {
-                const subCatContainer = document.getElementById(`subcat-${catName.replace(/\s+/g, '-')}`);
-                subCatContainer.classList.toggle('hidden');
             }
             
             // Eğer öğrenciye özel kategori atanmamışsa "Tüm Oyunlar" butonunu göster
@@ -316,7 +315,8 @@
             document.getElementById('library').classList.add('hidden');
             document.getElementById('player-view').classList.add('hidden');
             document.getElementById('category-selection').classList.remove('hidden');
-            showCategories();
+            categoryPath = []; // Navigasyon yolunu sıfırla
+            showCategories(); // Ana kategorileri göster
         }
 
         function openGame(game) {
