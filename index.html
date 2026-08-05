@@ -172,6 +172,14 @@
             document.getElementById('welcome-msg').innerText = "Hoş geldin, " + currentStudent.email.split('@')[0];
             
             await fetchData();
+
+            // Her zaman en güncel öğrenci verisini kullan
+            const latestStudentData = globalData.students.find(s => s.id === currentStudent.id);
+            if (latestStudentData) {
+                currentStudent = latestStudentData;
+                sessionStorage.setItem('matota_student', JSON.stringify(currentStudent)); // Hafızayı da güncelle
+            }
+
             goHome(); // Uygulamayı ana kategori ekranıyla başlat
         }
 
