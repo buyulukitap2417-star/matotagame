@@ -206,24 +206,34 @@
 
             let colorIndex = 0;
             Object.keys(categoryTree).sort().forEach(mainCat => {
-                // Ana Kategori Kartı
-                const mainCard = createCategoryCard(mainCat, colorIndex++);
-                container.appendChild(mainCard);
+                const subCategories = categoryTree[mainCat];
+                const hasSubCategories = subCategories.length > 0;
 
-                // Alt Kategori Kartları
-                if (categoryTree[mainCat].length > 0) {
+                const categoryWrapper = document.createElement('div');
+                // Her ana kategori ve onun alt kategorileri için bir sarmalayıcı
+                categoryWrapper.className = "col-span-1 sm:col-span-2 lg:col-span-3 space-y-4";
+
+                const mainCard = createCategoryCard(mainCat, colorIndex++, false, hasSubCategories);
+                categoryWrapper.appendChild(mainCard);
+
+                if (hasSubCategories) {
                     const subCatContainer = document.createElement('div');
-                    subCatContainer.className = "sm:col-span-2 lg:col-span-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pl-8 border-l-4 border-slate-200";
-                    categoryTree[mainCat].sort().forEach(subCat => {
+                    // Alt kategoriler başlangıçta gizli olacak
+                    subCatContainer.className = "hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pl-8 border-l-4 border-slate-200";
+                    subCatContainer.id = `subcat-${mainCat.replace(/\s+/g, '-')}`;
+
+                    subCategories.sort().forEach(subCat => {
                         const fullCatName = `${mainCat} > ${subCat}`;
                         const subCard = createCategoryCard(fullCatName, colorIndex++, true);
                         subCatContainer.appendChild(subCard);
                     });
-                    container.appendChild(subCatContainer);
+                    categoryWrapper.appendChild(subCatContainer);
                 }
+                
+                container.appendChild(categoryWrapper);
             });
 
-            function createCategoryCard(catName, colorIdx, isSub = false) {
+            function createCategoryCard(catName, colorIdx, isSub = false, hasSub = false) {
                 const displayName = catName.includes('>') ? catName.split('>')[1].trim() : catName;
                 const gameCount = globalData.games.filter(g => (g.category || 'Genel') === catName).length;
                 const card = document.createElement('button');
@@ -231,7 +241,13 @@
                     ? `category-card p-6 rounded-2xl text-white text-left relative overflow-hidden shadow-lg cat-color-${colorIdx % 5}`
                     : `category-card p-10 rounded-3xl text-white text-left relative overflow-hidden shadow-xl cat-color-${colorIdx % 5}`;
                 card.className = cardClasses;
-                card.onclick = () => showGames(catName);
+                
+                if (hasSub) {
+                    card.onclick = () => toggleSubCategories(catName);
+                } else {
+                    card.onclick = () => showGames(catName);
+                }
+
                 card.innerHTML = `
                     <div class="relative z-10">
                         <i class="fas fa-folder-open text-4xl mb-4 opacity-80"></i>
@@ -241,6 +257,11 @@
                     <i class="fas fa-chevron-right absolute right-6 top-1/2 -translate-y-1/2 text-3xl opacity-20"></i>
                 `;
                 return card;
+            }
+
+            function toggleSubCategories(catName) {
+                const subCatContainer = document.getElementById(`subcat-${catName.replace(/\s+/g, '-')}`);
+                subCatContainer.classList.toggle('hidden');
             }
             
             // Eğer öğrenciye özel kategori atanmamışsa "Tüm Oyunlar" butonunu göster
