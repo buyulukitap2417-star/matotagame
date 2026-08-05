@@ -186,10 +186,13 @@
             const container = document.getElementById('categories-container');
             container.innerHTML = '';
 
-            // Dinamik olarak kategorileri oluştur
-            const categories = globalData.categories && globalData.categories.length > 0 
-                ? globalData.categories 
-                : [...new Set(globalData.games.map(g => g.category || 'Genel'))];
+            // Öğrencinin izin verilen kategorilerini veya tüm kategorileri al
+            let availableCategories = globalData.categories || [];
+            const studentHasSpecificCategories = currentStudent.allowedCategories && currentStudent.allowedCategories.length > 0;
+
+            const categories = studentHasSpecificCategories
+                ? availableCategories.filter(cat => currentStudent.allowedCategories.includes(cat))
+                : availableCategories;
 
             categories.forEach((cat, index) => {
                 const colorIdx = index % 5;
@@ -209,16 +212,18 @@
                 container.appendChild(card);
             });
             
-            // "Tüm Oyunlar" Butonu (Opsiyonel)
-            const allGamesCard = document.createElement('button');
-            allGamesCard.className = "category-card p-10 rounded-3xl bg-white border-4 border-dashed border-emerald-200 text-emerald-600 text-left relative shadow-sm";
-            allGamesCard.onclick = () => showGames('all');
-            allGamesCard.innerHTML = `
-                <i class="fas fa-border-all text-4xl mb-4"></i>
-                <h3 class="text-3xl font-extrabold mb-2">Tüm Oyunlar</h3>
-                <p class="font-medium text-emerald-400">Hepsini Keşfet</p>
-            `;
-            container.appendChild(allGamesCard);
+            // Eğer öğrenciye özel kategori atanmamışsa "Tüm Oyunlar" butonunu göster
+            if (!studentHasSpecificCategories) {
+                const allGamesCard = document.createElement('button');
+                allGamesCard.className = "category-card p-10 rounded-3xl bg-white border-4 border-dashed border-emerald-200 text-emerald-600 text-left relative shadow-sm";
+                allGamesCard.onclick = () => showGames('all');
+                allGamesCard.innerHTML = `
+                    <i class="fas fa-border-all text-4xl mb-4"></i>
+                    <h3 class="text-3xl font-extrabold mb-2">Tüm Oyunlar</h3>
+                    <p class="font-medium text-emerald-400">Hepsini Keşfet</p>
+                `;
+                container.appendChild(allGamesCard);
+            }
         }
 
         function showGames(category) {
